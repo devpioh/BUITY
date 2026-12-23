@@ -9,18 +9,18 @@ updated: 2026-12-23
 
 [설계 인덱스](spec-0001@design-index.md) · [결정 기록](spec-0002@decision-log.md) · Q11, Q13–16, Q35, Q40, Q85
 
-## v0.2 인터페이스 초안
+## v0.2 Core 인터페이스
 
 ```csharp
 public interface IUIService
 {
-    Task<IUIHandle> OpenAsync<TView>(CancellationToken cancellation);
+    Task<IUIHandle> OpenAsync<TView>(CancellationToken cancellation = default);
 }
 
 public interface IUIHandle
 {
     bool IsOpen { get; }
-    Task CloseAsync(CancellationToken cancellation);
+    Task CloseAsync(CancellationToken cancellation = default);
 }
 
 public interface ITickable
@@ -29,9 +29,12 @@ public interface ITickable
 }
 ```
 
-IUIService와 IUIHandle은 후속 구현 제안이다. 인스턴스 하나의 전환은 [UILifecycle](spec-0006@lifecycle.md)에서 처리한다. 첫 호출은 씬에 등록된 한 가지 팝업을 사용한다. 열기 완료 시 핸들을 돌려주고 닫기 완료 시 비활성 상태를 보장한다. 취소한 열기는 핸들을 공개하지 않고 획득한 자원을 정리한다. 닫기 시작 이후 취소되어도 정리 절차를 끝낸다. 미등록 타입은 타입 이름과 함께 실패시킨다.
-
-서비스를 주입할 수 있게 하고 정적 UI 접근은 같은 인스턴스에 위임한다. 테스트 종료 시 등록을 제거한다. 이후 타입 입력, 결과 반환 및 콜백을 한 실행 경로 위에 추가한다. 빈 인터페이스를 미리 양산하지 않는다.
+- UIService.Register로 IUILifecycleHooks를 구현한 구체 클래스의 인스턴스를 타입별로 하나씩 등록한다. 중복 등록과 미등록 열기는 타입 이름을 포함한 InvalidOperationException으로 실패한다.
+- [UILifecycle](spec-0006@lifecycle.md)이 열기에 성공하면 표시별 핸들을 반환한다. 중복 열기는 같은 핸들을 공유한다. ActiveHandleCount는 Opened 상태의 등록 수다. 실패·취소한 열기에는 핸들을 발급하지 않는다.
+- 닫기 시작부터 IsOpen은 false다. 닫기 중 재호출은 같은 정리를 기다리고 완료 후에는 이전 핸들을 분리한다. 재열기에는 새 핸들을 발급한다.
+- UnregisterAsync로 생명주기를 폐기하고 오류 발생 시에도 등록을 제거한다. 등록되지 않은 타입의 해제는 즉시 완료한다.
+- 주입한 서비스와 같은 인스턴스를 UI.Bind로 연결할 수 있다. UI.OpenAsync는 해당 서비스로 위임하고 UI.Unbind는 일치하는 연결만 제거한다. 다른 서비스로 덮어쓰거나 연결 없이 열면 InvalidOperationException이 발생한다.
+- 타입 입력, 결과 반환, 콜백 및 실제 씬 등록은 후속 작업이다.
 
 ## 구현된 수동 Tick
 

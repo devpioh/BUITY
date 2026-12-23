@@ -55,3 +55,26 @@ public static class PopupExample
 - 해제 함수는 등록 역순으로 실행한다. 비동기 해제는 Task를 반환한다. 지연 응답을 적용하기 전에는 해당 표시의 `IsEnded`와 현재 `State`를 확인한다.
 - 첫 호출자의 토큰만 실제 열기를 취소한다. 닫기 시작 후 취소는 정리를 중단하지 않는다. 취소에 협조하지 않는 훅도 반환될 때까지 기다린다.
 - 같은 실행 컨텍스트에서 호출한다. 훅이나 해제 함수 안에서 현재 전환이 끝나야 완료되는 같은 인스턴스의 요청을 기다리면 서로 대기하게 된다.
+
+## 등록된 화면 열기
+
+`RewardPopup`이 `IUILifecycleHooks`를 구현한 구체 클래스이고 `popup`이 준비된 인스턴스라면 다음처럼 사용한다.
+
+```csharp
+var service = new UIService();
+service.Register(popup);
+try
+{
+    IUIService screens = service;
+    var handle = await screens.OpenAsync<RewardPopup>();
+    await handle.CloseAsync();
+}
+finally
+{
+    await service.UnregisterAsync<RewardPopup>();
+}
+```
+
+한 서비스에는 구체 타입별로 인스턴스 하나를 등록한다. 같은 표시를 다시 열면 같은 핸들을 받는다. 닫은 뒤 재열면 새 핸들이 발급되며 이전 핸들의 닫기 요청은 무시한다. 등록 해제는 열려 있는 화면을 닫고 생명주기를 폐기한다.
+
+정적 접근이 필요하면 `UI.Bind(service)`로 같은 서비스를 연결하고 `UI.OpenAsync<RewardPopup>()`을 사용한다. 사용 종료 시 `UI.Unbind(service)`로 연결을 해제한다. 연결 해제와 화면 등록 해제는 별도로 수행한다.

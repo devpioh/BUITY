@@ -11,6 +11,7 @@ namespace Buity.Core
         private readonly IUILifecycleHooks hooks;
         private readonly UILifetime instance = new UILifetime();
         private UILifetime? display;
+        private UIHandle? handle;
         private OpenRequest? opening;
         private OpenRequest? pending;
         private TaskCompletionSource<bool>? closing;
@@ -31,7 +32,8 @@ namespace Buity.Core
 
         private sealed class OpenRequest
         {
-            internal readonly TaskCompletionSource<bool> Result = Completion();
+            internal readonly TaskCompletionSource<IUIHandle> Result =
+                new TaskCompletionSource<IUIHandle>(TaskCreationOptions.RunContinuationsAsynchronously);
             internal readonly CancellationToken Owner;
 
             private readonly CancellationTokenRegistration pendingCancellation;
@@ -47,15 +49,18 @@ namespace Buity.Core
             internal void StopWaiting() => pendingCancellation.Dispose();
         }
 
-        public Task OpenAsync(CancellationToken cancellation = default)
+        public Task OpenAsync(CancellationToken cancellation = default) =>
+            OpenHandleAsync(cancellation);
+
+        internal Task<IUIHandle> OpenHandleAsync(CancellationToken cancellation)
         {
-            if (cancellation.IsCancellationRequested) return Task.FromCanceled(cancellation);
+            if (cancellation.IsCancellationRequested) return Task.FromCanceled<IUIHandle>(cancellation);
             if (disposal != null)
-                return Task.FromException(new ObjectDisposedException(nameof(UILifecycle)));
+                return Task.FromException<IUIHandle>(new ObjectDisposedException(nameof(UILifecycle)));
 
             if (closing == null && State != UILifecycleState.Closing)
             {
-                if (State == UILifecycleState.Opened) return Task.CompletedTask;
+                if (State == UILifecycleState.Opened) return Task.FromResult<IUIHandle>(handle!);
                 if (opening != null && !openingCancellation!.IsCancellationRequested)
                     return Join(opening.Result.Task, cancellation);
             }
@@ -70,15 +75,15 @@ namespace Buity.Core
         }
 
         // A joining caller can stop waiting without cancelling the owner's operation.
-        private static Task Join(Task operation, CancellationToken token) =>
+        private static Task<IUIHandle> Join(Task<IUIHandle> operation, CancellationToken token) =>
             token.CanBeCanceled ? WaitForCallerAsync(operation, token) : operation;
 
-        private static async Task WaitForCallerAsync(Task operation, CancellationToken token)
+        private static async Task<IUIHandle> WaitForCallerAsync(Task<IUIHandle> operation, CancellationToken token)
         {
-            var cancelled = Completion();
+            var cancelled = new TaskCompletionSource<IUIHandle>(TaskCreationOptions.RunContinuationsAsynchronously);
             using var registration = token.Register(() => cancelled.TrySetCanceled(token));
             var completed = await Task.WhenAny(operation, cancelled.Task);
-            await completed;
+            return await completed;
         }
 
         public Task CloseAsync(CancellationToken cancellation = default)
@@ -182,7 +187,8 @@ namespace Buity.Core
             if (failure == null && !source.IsCancellationRequested)
             {
                 State = UILifecycleState.Opened;
-                request.Result.SetResult(true);
+                handle = new UIHandle(this);
+                request.Result.SetResult(handle);
                 return;
             }
 
@@ -204,7 +210,7 @@ namespace Buity.Core
             }
 
             if (errors.Count == 0) request.Result.TrySetCanceled(source.Token);
-            else Finish(request.Result, errors);
+            else request.Result.SetException(Failure(errors));
         }
 
         private async Task CloseCoreAsync()
@@ -231,6 +237,8 @@ namespace Buity.Core
         {
             if (display == null) return;
             await display.EndAsync(errors);
+            handle?.Detach();
+            handle = null;
             display = null;
         }
 
@@ -244,7 +252,7 @@ namespace Buity.Core
             catch (Exception error) { errors.Add(error); }
             await instance.EndAsync(errors);
             State = UILifecycleState.Disposed;
-            if (queued != null && !queued.Result.Task.IsCompleted) Finish(queued.Result, errors);
+            if (queued != null && !queued.Result.Task.IsCompleted) queued.Result.SetException(Failure(errors));
             FinishClose(errors);
             Finish(disposal, errors);
         }
@@ -259,7 +267,10 @@ namespace Buity.Core
         private static void Finish(TaskCompletionSource<bool> result, List<Exception> errors)
         {
             if (errors.Count == 0) result.SetResult(true);
-            else result.SetException(errors.Count == 1 ? errors[0] : new AggregateException(errors));
+            else result.SetException(Failure(errors));
         }
+
+        private static Exception Failure(List<Exception> errors) =>
+            errors.Count == 1 ? errors[0] : new AggregateException(errors);
     }
 }

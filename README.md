@@ -1,6 +1,6 @@
 # BUITY · Base UI Library
 
-BUITY는 Unity 6000.3 이상에서 uGUI 화면의 생명주기와 애니메이션, 실행 순서를 관리하기 위한 라이브러리다. 현재 **v0.2 개발 중**이며 [수동 Tick](src/Packages/com.devpioh.buity/README.md)과 [순수 C# UI 생명주기](docs/proj-specs/spec-0006@lifecycle.md)를 .NET 8에서 검증했다. Unity 패키지 로드와 팝업 샘플 검증은 남아 있다.
+BUITY는 Unity 6000.3 이상에서 uGUI 화면의 생명주기와 애니메이션, 실행 순서를 관리하기 위한 라이브러리다. 현재 **v0.2 개발 중**이며 [수동 Tick](src/Packages/com.devpioh.buity/README.md)과 [순수 C# UI 생명주기](docs/proj-specs/spec-0006@lifecycle.md), [UI 서비스와 핸들](docs/proj-specs/spec-0005@core.md)을 .NET 8에서 검증했다. Unity 패키지 로드와 팝업 샘플 검증은 남아 있다.
 
 ## 처음 읽는 순서
 
