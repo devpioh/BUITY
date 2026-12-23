@@ -3,5 +3,5 @@
 - plan: 4
 - spec: 19
 - note: 0
-- tech: 0
+- tech: 1
 - review: 0
