@@ -1,0 +1,5 @@
+{
+  "name": "Buity.Core",
+  "rootNamespace": "Buity.Core",
+  "noEngineReferences": true
+}

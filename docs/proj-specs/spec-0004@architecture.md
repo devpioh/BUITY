@@ -9,16 +9,18 @@ updated: 2026-12-23
 
 [설계 인덱스](spec-0001@design-index.md) · [결정 기록](spec-0002@decision-log.md) · Q1–5, Q10–12, Q24, Q40, Q81–85
 
-## 저장소 구성안
+## 저장소 구성
 
 | 경로 | 역할 |
 |---|---|
-| Packages/ | 핵심과 독립 선택 UPM 패키지. 런타임·에디터·테스트 어셈블리 분리 |
-| UnityProject/ | 로컬 패키지를 참조하는 uGUI 샘플, Edit Mode와 Play Mode 검사 |
-| Tests/DotNet/ | 동일한 순수 C# 소스에 대한 독립 테스트. 복사본을 유지하지 않는다 |
+| src/Packages/ | 핵심 및 선택 UPM 패키지의 제품 소스 |
+| src/DotNet/ | 패키지의 순수 C# 원본을 직접 컴파일하는 빌드 프로젝트 |
+| src/UnityProject/ | 로컬 패키지를 참조하는 Unity 개발 프로젝트와 uGUI 샘플 (예정) |
+| tests/Unity/ | Edit Mode와 Play Mode 자동 테스트 (예정) |
+| tests/DotNet/ | 동일한 순수 C# 소스에 대한 독립 테스트. 복사본을 유지하지 않는다 |
 | docs/ | 결정 기록, 모듈별 목표, 검증 기준 |
 
-패키지 ID는 com.devpioh.buity와 하위 이름을 후보로 둔다. 최소 Unity 버전은 6000.3이다. SDK 및 C# 문법 범위는 첫 빌드에서 양쪽 환경으로 검증한다. 라이선스와 패키지별 배포 버전은 미정이다.
+핵심 패키지는 `com.devpioh.buity`로 개발한다. 최소 Unity 버전은 6000.3이다. 독립 빌드는 .NET 8과 C# 9를 사용한다. Unity 호환성은 별도 검증한다. 라이선스와 패키지별 배포 버전은 미정이다.
 
 ## 의존 방향
 

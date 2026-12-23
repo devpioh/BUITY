@@ -1,6 +1,6 @@
 # BUITY · Base UI Library
 
-BUITY는 Unity 6000.3 이상에서 uGUI 화면의 생명주기와 애니메이션, 실행 순서를 관리하기 위한 라이브러리다. 현재 **v0.1 설계 검토 단계**이며 Unity 패키지와 실행 샘플은 아직 없다.
+BUITY는 Unity 6000.3 이상에서 uGUI 화면의 생명주기와 애니메이션, 실행 순서를 관리하기 위한 라이브러리다. 현재 **v0.2 개발 중**이며 [수동 Tick](src/Packages/com.devpioh.buity/README.md)을 .NET 8에서 검증했다. Unity 패키지 로드와 팝업 샘플 검증은 남아 있다.
 
 ## 처음 읽는 순서
 
@@ -18,10 +18,19 @@ BUITY는 Unity 6000.3 이상에서 uGUI 화면의 생명주기와 애니메이�
 | [docs/work-plans/](docs/work-plans/plan-index.md) | 활성 작업 목록과 작업별 이력 |
 | [docs/work-note/](docs/work-note/), [docs/work-tech/](docs/work-tech/), [docs/work-review/](docs/work-review/) | 조사와 제안, 기술 검토, 리뷰 기록 |
 | [docs/ai-rules/](docs/ai-rules/) | [AGENTS.md](AGENTS.md)에서 참조하는 작업 규칙 |
-| `src/` | 제품 소스용 빈 디렉터리 |
-| [scripts/](scripts/), [tests/](tests/test-code-index.md) | 문서 관리 도구와 자동 테스트 |
+| `src/` | UPM 패키지 원본과 독립 .NET 빌드 프로젝트 |
+| [scripts/](scripts/), [tests/](tests/test-code-index.md) | 문서 관리 도구와 .NET 및 문서 자동 테스트 |
 
-향후 Unity 프로젝트와 UPM 패키지의 배치는 [아키텍처 구성안](docs/proj-specs/spec-0004@architecture.md)을 참고한다.
+Unity 개발 프로젝트와 UPM 패키지의 배치는 [아키텍처 구성안](docs/proj-specs/spec-0004@architecture.md)을 참고한다.
+
+## Core 빌드와 테스트
+
+.NET 8 SDK를 설치하고 저장소 루트에서 실행한다. 첫 실행에는 테스트 패키지 복원이 필요하다.
+
+```sh
+dotnet build src/DotNet/Buity.Core -c Release
+dotnet test tests/DotNet/Buity.Core.Tests -c Release
+```
 
 ## 문서 조회와 검증
 
