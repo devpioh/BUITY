@@ -11,10 +11,11 @@
 
 ## 검증 환경
 
-macOS arm64에서 .NET SDK 8.0.423, net8.0, C# 9로 Core를 검증했다. 루트 global.json은 설치된 .NET 8 SDK 중 최신 기능 대역을 선택한다. NUnit 3.14.0, NUnit3TestAdapter 4.5.0, Microsoft.NET.Test.Sdk 17.8.0은 테스트에서만 사용한다.
+macOS arm64에서 .NET SDK 8.0.423, C# 9로 동일한 Core 원본을 net8.0과 netstandard2.1 대상으로 빌드했다. SDK에 없는 NETStandard.Library.Ref 2.1.0은 빌드용으로만 복원한다. 테스트는 net8.0에서 실행한다. 루트 global.json은 설치된 .NET 8 SDK 중 최신 기능 대역을 선택한다. NUnit 3.14.0, NUnit3TestAdapter 4.5.0, Microsoft.NET.Test.Sdk 17.8.0은 테스트에서만 사용한다.
 
 ```sh
-dotnet build src/DotNet/Buity.Core -c Release
+dotnet build src/DotNet/Buity.Core -c Release -m:1
+dotnet build src/DotNet/Buity.Core -c Release -f netstandard2.1 -p:Nullable=disable -t:Rebuild --no-restore
 dotnet test tests/DotNet/Buity.Core.Tests -c Release
 ```
 

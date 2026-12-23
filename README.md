@@ -25,7 +25,7 @@ Unity 개발 프로젝트와 UPM 패키지의 배치는 [아키텍처 구성안]
 
 ## Core 빌드와 테스트
 
-.NET 8 SDK를 설치하고 저장소 루트에서 실행한다. 첫 실행에는 테스트 패키지 복원이 필요하다.
+.NET 8 SDK를 설치하고 저장소 루트에서 실행한다. Core는 net8.0과 netstandard2.1로 빌드하고 NUnit은 net8.0에서 실행한다. 첫 실행에는 테스트 패키지와 SDK에 없는 참조 팩을 복원한다.
 
 ```sh
 dotnet build src/DotNet/Buity.Core -c Release

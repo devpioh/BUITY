@@ -22,7 +22,7 @@ public sealed class Timer : ITickable
 
 0초도 한 번 전달한다. 대상이 null이면 ArgumentNullException, 시간이 음수이거나 유한하지 않으면 ArgumentOutOfRangeException이 발생한다. 대상에서 발생한 예외는 호출자가 처리한다.
 
-Unity 6000.3 이상을 대상으로 한다. 현재 검증 범위는 .NET 8이다.
+Unity 6000.3 이상을 대상으로 한다. Core는 .NET 8과 .NET Standard 2.1에서 컴파일하고 .NET 8에서 동작을 검증했다. Unity에서의 실행은 아직 검증하지 않았다.
 
 ## UI 인스턴스 생명주기
 

@@ -1,6 +1,6 @@
 # 종류별 마지막 발급 번호
 
-- plan: 3
+- plan: 4
 - spec: 19
 - note: 0
 - tech: 0

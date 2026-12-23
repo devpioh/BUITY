@@ -1,3 +1,5 @@
+#nullable enable
+
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -17,8 +19,6 @@ namespace Buity.Core
         private TaskCompletionSource<bool>? closing;
         private TaskCompletionSource<bool>? disposal;
         private bool running;
-        private CancellationTokenSource? openingCancellation;
-        private readonly List<Exception> cancellationErrors = new List<Exception>();
 
         public UILifecycle(IUILifecycleHooks hooks)
         {
@@ -37,6 +37,28 @@ namespace Buity.Core
             internal readonly CancellationToken Owner;
 
             private readonly CancellationTokenRegistration pendingCancellation;
+            private CancellationTokenSource? source;
+            private TaskCompletionSource<bool>? notifying;
+            internal readonly List<Exception> Errors = new List<Exception>();
+            internal bool IsCancelling => notifying != null;
+            internal Task Notification => notifying?.Task ?? Task.CompletedTask;
+
+            internal void Cancel()
+            {
+                if (source == null || IsCancelling) return;
+
+                // A callback can resume the opening hook inline, before Cancel returns.
+                notifying = Completion();
+                try { source.Cancel(); }
+                catch (AggregateException error) { Errors.AddRange(error.InnerExceptions); }
+                finally { notifying.SetResult(true); }
+            }
+
+            internal CancellationTokenRegistration Start(CancellationTokenSource cancellation)
+            {
+                source = cancellation;
+                return Owner.Register(Cancel);
+            }
 
             internal OpenRequest(CancellationToken owner)
             {
@@ -61,7 +83,7 @@ namespace Buity.Core
             if (closing == null && State != UILifecycleState.Closing)
             {
                 if (State == UILifecycleState.Opened) return Task.FromResult<IUIHandle>(handle!);
-                if (opening != null && !openingCancellation!.IsCancellationRequested)
+                if (opening != null && !opening.IsCancelling)
                     return Join(opening.Result.Task, cancellation);
             }
 
@@ -95,7 +117,7 @@ namespace Buity.Core
                 State == UILifecycleState.Disposed) return Task.CompletedTask;
 
             var request = closing = Completion();
-            CancelOpening();
+            opening?.Cancel();
             Run();
             return request.Task;
         }
@@ -105,7 +127,7 @@ namespace Buity.Core
             if (disposal != null) return disposal.Task;
             disposal = Completion();
             CancelPending();
-            CancelOpening();
+            opening?.Cancel();
             Run();
             return disposal.Task;
         }
@@ -115,12 +137,6 @@ namespace Buity.Core
             pending?.StopWaiting();
             pending?.Result.TrySetCanceled();
             pending = null;
-        }
-
-        private void CancelOpening()
-        {
-            try { openingCancellation?.Cancel(); }
-            catch (Exception error) { cancellationErrors.Add(error); }
         }
 
         private void Run()
@@ -159,8 +175,8 @@ namespace Buity.Core
             }
 
             opening = request;
-            using var source = CancellationTokenSource.CreateLinkedTokenSource(request.Owner);
-            openingCancellation = source;
+            using var source = new CancellationTokenSource();
+            var registration = request.Start(source);
             Exception? failure = null;
             try
             {
@@ -182,7 +198,11 @@ namespace Buity.Core
                                                      State == UILifecycleState.Opening) { }
             catch (Exception error) { failure = error; }
 
-            openingCancellation = null;
+            // The hook may fail inline before the cancelling callback itself throws.
+            var errors = request.Errors;
+            int hookIndex = errors.Count;
+            await request.Notification;
+            registration.Dispose();
             opening = null;
             if (failure == null && !source.IsCancellationRequested)
             {
@@ -194,12 +214,10 @@ namespace Buity.Core
 
             bool initializationFailed = State == UILifecycleState.Initializing;
             State = UILifecycleState.Closing;
-            var errors = new List<Exception>(cancellationErrors);
-            cancellationErrors.Clear();
             await EndDisplayAsync(errors);
             if (initializationFailed || errors.Count > 0 || disposal != null)
             {
-                if (failure != null) errors.Insert(0, failure);
+                if (failure != null) errors.Insert(hookIndex, failure);
                 await DisposeCoreAsync(errors);
             }
             else
@@ -237,8 +255,6 @@ namespace Buity.Core
         {
             if (display == null) return;
             await display.EndAsync(errors);
-            handle?.Detach();
-            handle = null;
             display = null;
         }
 
@@ -259,6 +275,9 @@ namespace Buity.Core
 
         private void FinishClose(List<Exception> errors)
         {
+            // A failed close is still in progress during asynchronous disposal.
+            handle?.Detach();
+            handle = null;
             if (closing == null) return;
             Finish(closing, errors);
             closing = null;
